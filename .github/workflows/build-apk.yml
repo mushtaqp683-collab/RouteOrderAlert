@@ -1,3 +1,36 @@
+
+name: Build Route Order Alert APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Extract project
+        run: |
+          unzip -q RouteOrderAlert_AndroidStudio_Project.zip -d project
+          PROJECT_DIR="$(dirname "$(find project -name settings.gradle.kts -print -quit)")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
+
       - name: Fix Java compatibility
         run: |
           python3 - <<'PY'
@@ -7,19 +40,15 @@
           project = os.environ["PROJECT_DIR"]
           path = os.path.join(project, "app", "build.gradle.kts")
 
-          with open(path, "r") as f:
+          with open(path) as f:
               content = f.read()
 
           content = re.sub(
               r'(sourceCompatibility\s*=\s*)JavaVersion\.\w+',
-              r'\1JavaVersion.VERSION_17',
-              content
-          )
+              r'\1JavaVersion.VERSION_17', content)
           content = re.sub(
               r'(targetCompatibility\s*=\s*)JavaVersion\.\w+',
-              r'\1JavaVersion.VERSION_17',
-              content
-          )
+              r'\1JavaVersion.VERSION_17', content)
 
           if "sourceCompatibility" not in content:
               content = content.replace(
@@ -28,12 +57,17 @@
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
-              }""",
-                  1
-              )
+              }""", 1)
 
           with open(path, "w") as f:
               f.write(content)
-
-          print("Java compatibility set to 17")
           PY
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RouteOrderAlert-debug-APK
+          path: project/**/app/build/outputs/apk/debug/*.apk
