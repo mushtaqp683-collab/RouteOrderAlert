@@ -1,0 +1,45 @@
+
+name: Inspect Route Order Alert source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract and print source for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          unzip -q RouteOrderAlert_Project.zip -d source
+
+          echo "=== SOURCE FILE INVENTORY ==="
+          find source -maxdepth 10 -type f -print | sort
+
+          for file in \
+            source/RouteOrderAlert_Project/app/src/main/AndroidManifest.xml \
+            source/RouteOrderAlert_Project/app/src/main/java/com/routeorderalert/MainActivity.kt \
+            source/RouteOrderAlert_Project/app/src/main/java/com/routeorderalert/OrderNotificationListener.kt \
+            source/RouteOrderAlert_Project/app/src/main/java/com/routeorderalert/TrackingService.kt \
+            source/RouteOrderAlert_Project/app/build.gradle.kts \
+            source/RouteOrderAlert_Project/build.gradle.kts \
+            source/RouteOrderAlert_Project/gradle.properties \
+            source/RouteOrderAlert_Project/settings.gradle.kts
+          do
+            if [ -f "$file" ]; then
+              echo "::group::$file"
+              sed -n '1,320p' "$file"
+              echo "::endgroup::"
+            else
+              echo "MISSING: $file"
+            fi
+          done
+￼Enter
