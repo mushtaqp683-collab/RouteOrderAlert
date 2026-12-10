@@ -37,7 +37,7 @@ jobs:
       - name: Extract and prepare project
         run: |
           mkdir -p project
-          7z x RouteOrderAlert_Project.zip -oproject/ -y
+          7z x RouteOrderAlert_Phase1_Safe_Foundation.zip -oproject/ -y
 
           SETTINGS_FILE=$(find project -type f \
             \( -iname 'settings.gradle.kts' \
